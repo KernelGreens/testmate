@@ -19,6 +19,35 @@ export async function POST(req: Request) {
 
     await ensureUserExists(userId, email, firstName, lastName);
 
+    // Get user's organization, create one if it doesn't exist
+    let userRecord = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { organization: true }
+    })
+
+    let organizationId: string | undefined;
+
+    if (!userRecord?.organization) {
+      // Auto-create organization for the user
+      const organization = await prisma.organization.create({
+        data: {
+          name: `${firstName || 'User'}'s Organization`,
+          contactEmail: email || '',
+          description: 'Please update your organization details in settings'
+        }
+      })
+
+      // Update user to belong to this organization
+      await prisma.user.update({
+        where: { id: userId },
+        data: { organizationId: organization.id }
+      })
+
+      organizationId = organization.id
+    } else {
+      organizationId = userRecord.organization.id
+    }
+
     const testCode = `T-${Math.random().toString(36).substr(2, 6).toUpperCase()}`
 
     const newTest = await prisma.test.create({
@@ -28,11 +57,13 @@ export async function POST(req: Request) {
         passScore: parsed.passScore,
         testCode,
         creatorId: userId,
+        organizationId,
         authMode: parsed.settings.authMode,
         showResults: parsed.settings.showResults,
         timeLimit: parsed.settings.timeLimit,
         allowRetakes: parsed.settings.allowRetakes,
         shuffleQuestions: parsed.settings.shuffleQuestions,
+        groupId: parsed.settings.groupId,
         // isPrivate: parsed.settings.requireAuth,
       },
     })

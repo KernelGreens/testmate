@@ -4,6 +4,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { useState, useEffect } from 'react'
+import { useAuth } from '@clerk/nextjs'
 import type { TestSettingsFormData } from '@/lib/validations'
 
 interface TestSettingsProps {
@@ -12,6 +14,25 @@ interface TestSettingsProps {
 }
 
 export const TestSettings = ({ settings, onSettingsChange }: TestSettingsProps) => {
+  const { userId } = useAuth()
+  const [groups, setGroups] = useState<{id: string, name: string}[]>([])
+
+  useEffect(() => {
+    const fetchGroups = async () => {
+      if (!userId) return
+      try {
+        const res = await fetch('/api/groups')
+        if (res.ok) {
+          const data = await res.json()
+          setGroups(data)
+        }
+      } catch (error) {
+        console.error('Failed to fetch groups:', error)
+      }
+    }
+    fetchGroups()
+  }, [userId])
+
   const updateSetting = <K extends keyof TestSettingsFormData>(
     key: K,
     value: TestSettingsFormData[K]
@@ -54,6 +75,27 @@ export const TestSettings = ({ settings, onSettingsChange }: TestSettingsProps) 
               </SelectContent>
             </Select>
           </div>
+
+          {settings.authMode === 'exclusiveParticipants' && (
+            <div className="space-y-2">
+              <Label>Select Group</Label>
+              <Select 
+                value={settings.groupId || ''} 
+                onValueChange={(value) => updateSetting('groupId', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a group" />
+                </SelectTrigger>
+                <SelectContent>
+                  {groups.map((group) => (
+                    <SelectItem key={group.id} value={group.id}>
+                      {group.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* <div className="flex items-center justify-between">
             <div className="space-y-1">

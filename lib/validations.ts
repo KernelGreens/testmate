@@ -25,8 +25,17 @@ export const testSettingsSchema = z.object({
   timeLimit: z.number().optional(),
   allowRetakes: z.boolean(),
   shuffleQuestions: z.boolean(),
+  groupId: z.string().optional(),
   // requireAuth: z.boolean(),
-})
+}).refine((data) => {
+  if (data.authMode === 'exclusiveParticipants') {
+    return data.groupId && data.groupId.length > 0;
+  }
+  return true;
+}, {
+  message: "Group is required for exclusive participants",
+  path: ["groupId"],
+});
 
 // Test creation validation schema - questions are now optional
 export const testCreationSchema = z.object({

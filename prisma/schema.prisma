@@ -39,136 +39,150 @@ enum ParticipantInvitationStatus {
   revoked
 }
 
-
 model Organization {
-  id             String      @id @default(uuid())
+  id            String         @id @default(uuid())
+  name          String
+  description   String?
+  website       String?
+  contactEmail  String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  users         User[]
+  tests         Test[]
+  subscriptions Subscription[]
+  groups        Group[]
+}
+
+model Group {
+  id             String        @id @default(uuid())
   name           String
   description    String?
-  website        String?
-  contactEmail   String
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-  users          User[]
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
   tests          Test[]
-  subscriptions  Subscription[]
+  participants   Participant[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
 
 model User {
-  id             String   @id    // Clerk user ID
+  id             String        @id // Clerk user ID
   email          String
   firstName      String?
   lastName       String?
-  role           String   @default("member") // "admin", "member"
+  role           String        @default("member") // "admin", "member"
   organization   Organization? @relation(fields: [organizationId], references: [id])
   organizationId String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  tests          Test[]   @relation("CreatorTests")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  tests          Test[]        @relation("CreatorTests")
   uploads        Upload[]
 }
 
 model PricingTier {
-  id                        Int       @id @default(autoincrement())
-  name                      String    @unique
-  maxQuestionsPerTest       Int
-  maxTestsPerMonth          Int
-  maxParticipantsPerTest    Int
-  aiGenerationEnabled       Boolean   @default(false)
-  pricePerMonth             Float
-  subscriptions             Subscription[]
+  id                     Int            @id @default(autoincrement())
+  name                   String         @unique
+  maxQuestionsPerTest    Int
+  maxTestsPerMonth       Int
+  maxParticipantsPerTest Int
+  aiGenerationEnabled    Boolean        @default(false)
+  pricePerMonth          Float
+  subscriptions          Subscription[]
 }
 
 model Subscription {
-  id              String         @id @default(uuid())
-  organization    Organization   @relation(fields: [organizationId], references: [id])
-  organizationId  String
-  pricingTier     PricingTier    @relation(fields: [pricingTierId], references: [id])
-  pricingTierId   Int
-  startDate       DateTime
-  endDate         DateTime?
-  isActive        Boolean        @default(true)
-  createdAt       DateTime       @default(now())
+  id             String       @id @default(uuid())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  pricingTier    PricingTier  @relation(fields: [pricingTierId], references: [id])
+  pricingTierId  Int
+  startDate      DateTime
+  endDate        DateTime?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
 }
 
 model Test {
-  id              String         @id @default(uuid())
-  title           String
-  description     String?
-  status          TestStatus     @default(draft)
-  passScore       Int
-  testCode        String         @unique
-  authMode        TestAuthMode   @default(freeForAll)
-  showResults     TestShowResults  @default(immediate)
-  allowRetakes    Boolean        @default(true)
-  shuffleQuestions Boolean       @default(false)
-  timeLimit       Int?
-  creatorId       String
-  organizationId  String?
+  id               String          @id @default(uuid())
+  title            String
+  description      String?
+  status           TestStatus      @default(draft)
+  passScore        Int
+  testCode         String          @unique
+  authMode         TestAuthMode    @default(freeForAll)
+  showResults      TestShowResults @default(immediate)
+  allowRetakes     Boolean         @default(true)
+  shuffleQuestions Boolean         @default(false)
+  timeLimit        Int?
+  creatorId        String
+  organizationId   String?
+  groupId          String?
 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-
-  organization    Organization?  @relation(fields: [organizationId], references: [id])
-  creator         User           @relation("CreatorTests", fields: [creatorId], references: [id])
-  questions       Question[]
-  participants    Participant[]
+  organization Organization? @relation(fields: [organizationId], references: [id])
+  creator      User          @relation("CreatorTests", fields: [creatorId], references: [id])
+  group        Group?        @relation(fields: [groupId], references: [id])
+  questions    Question[]
+  participants Participant[]
 }
 
 model Question {
-  id              String      @id @default(uuid())
-  test            Test        @relation(fields: [testId], references: [id])
-  testId          String
-  type            String
-  question        String
-  options         Json?
-  correctAnswers  Json?
-  visibility      Json?
-  timeLimit       Int?
-  orderIndex      Int
-  points          Int         @default(1)
-  createdAt       DateTime    @default(now())
-  responses       Response[]
+  id             String     @id @default(uuid())
+  test           Test       @relation(fields: [testId], references: [id])
+  testId         String
+  type           String
+  question       String
+  options        Json?
+  correctAnswers Json?
+  visibility     Json?
+  timeLimit      Int?
+  orderIndex     Int
+  points         Int        @default(1)
+  createdAt      DateTime   @default(now())
+  responses      Response[]
 }
 
 model Participant {
-  id             String       @id @default(uuid())
-  test           Test         @relation(fields: [testId], references: [id])
-  testId         String
-  email          String
-  fullName       String?
-  uniqueId       String?
-  registered     Boolean      @default(false)
+  id               String                      @id @default(uuid())
+  test             Test                        @relation(fields: [testId], references: [id])
+  testId           String
+  email            String
+  fullName         String?
+  uniqueId         String?
+  registered       Boolean                     @default(false)
   invitationSentAt DateTime?
   invitationStatus ParticipantInvitationStatus @default(pending)
-  responses      Response[]
-  createdAt      DateTime     @default(now())
-  completedAt    DateTime?
+  groupId          String?
+  responses        Response[]
+  createdAt        DateTime                    @default(now())
+  completedAt      DateTime?
+
+  group Group? @relation(fields: [groupId], references: [id])
 
   @@unique([testId, email])
   @@index([email])
 }
 
-
-
 model Response {
-  id             String      @id @default(uuid())
-  participant    Participant @relation(fields: [participantId], references: [id])
-  participantId  String
-  question       Question    @relation(fields: [questionId], references: [id])
-  questionId     String
-  answer         Json?
-  isCorrect      Boolean?
-  submittedAt    DateTime    @default(now())
+  id            String      @id @default(uuid())
+  participant   Participant @relation(fields: [participantId], references: [id])
+  participantId String
+  question      Question    @relation(fields: [questionId], references: [id])
+  questionId    String
+  answer        Json?
+  isCorrect     Boolean?
+  submittedAt   DateTime    @default(now())
 }
 
 model Upload {
-  id            String   @id @default(uuid())
-  user          User     @relation(fields: [userId], references: [id])
-  userId        String
-  fileName      String
-  fileType      String
-  filePath      String
-  generatedQuestionCount Int  @default(0)
-  createdAt     DateTime @default(now())
+  id                     String   @id @default(uuid())
+  user                   User     @relation(fields: [userId], references: [id])
+  userId                 String
+  fileName               String
+  fileType               String
+  filePath               String
+  generatedQuestionCount Int      @default(0)
+  createdAt              DateTime @default(now())
 }

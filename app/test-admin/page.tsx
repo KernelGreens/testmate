@@ -10,6 +10,8 @@ import QuickActions from '@/components/dashboard/quickActions'
 import RecentTests from '@/components/dashboard/recentTests'
 import QuickStats from '@/components/dashboard/quickStats'
 import GettingStarted from '@/components/dashboard/gettingStarted'
+import { GroupsManagement } from '@/components/dashboard/groupsManagement'
+import { OrganizationSettings } from '@/components/dashboard/organizationSettings'
 
 const Dashboard = () => {
   const router = useRouter()
@@ -75,6 +77,10 @@ const Dashboard = () => {
                 <QuickStats tests={tests} />
                 <GettingStarted />
               </div>
+            </div>
+            <div className="mt-8 space-y-8">
+              <OrganizationSettings />
+              <GroupsManagement />
             </div>
           </div>
         </div>

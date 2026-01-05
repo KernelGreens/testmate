@@ -50,6 +50,7 @@ export async function POST(
             email: participant.email,
             fullName: participant.fullName,
             testId: params.id,
+            groupId: test.groupId,
             invitationSentAt: new Date(),
           },
           update: {}, // Don't update if already exists
